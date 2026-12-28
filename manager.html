@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Meetup - Manager Dashboard</title>
+  <style>
+    :root {
+      --red-600: #dc2626;
+      --red-700: #b91c1c;
+      --red-50: #fef2f2;
+      --red-100: #fee2e2;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--red-50); color: var(--slate-900); min-height: 100vh; padding-bottom: 5rem; }
+
+    header {
+      background: var(--white); border-bottom: 1px solid var(--red-100);
+      padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 800; font-size: 1.15rem; color: var(--red-700); }
+    .badge-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--red-600), var(--red-700));
+      color: var(--white); display: grid; place-items: center; font-weight: 800; font-size: 0.9rem;
+    }
+    .header-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.35rem 0.75rem; border-radius: 999px;
+      background: var(--red-50); border: 1px solid var(--red-100);
+      font-size: 0.8rem; color: var(--slate-700);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .status-dot.connected { background: #16a34a; }
+    .status-dot.offline { background: #f59e0b; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 0.5rem 0.9rem;
+      font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+    }
+    .btn-primary { background: var(--red-600); color: var(--white); }
+    .btn-primary:hover { background: var(--red-700); }
+    .btn-outline { background: var(--white); color: var(--red-700); border: 1px solid var(--red-100); }
+    .btn-outline:hover { background: var(--red-50); }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card {
+      background: var(--white); border: 1px solid var(--red-100);
+      border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.04);
+    }
+    h2 { font-size: 1.15rem; margin-bottom: 0.85rem; color: var(--red-700); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.7rem; border-bottom: 1px solid var(--slate-200); }
+    th { color: var(--slate-500); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    select, input, textarea {
+      padding: 0.45rem 0.65rem; border: 1px solid var(--slate-200); border-radius: 6px; font-size: 0.88rem;
+    }
+
+    .psb-fab {
+      position: fixed; right: 1.5rem; bottom: 1.5rem;
+      background: var(--red-600); color: var(--white);
+      border: none; border-radius: 999px; width: 64px; height: 64px;
+      font-weight: 800; font-size: 1rem; letter-spacing: 0.5px;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+      cursor: pointer; z-index: 40;
+    }
+    .psb-fab:hover { background: var(--red-700); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--white); border-radius: 14px; padding: 1.5rem;
+      width: 100%; max-width: 440px; border: 1px solid var(--red-100);
+    }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .form-group input, .form-group textarea { width: 100%; }
+
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 1.5rem;
+      background: var(--slate-900); color: var(--white);
+      padding: 0.7rem 1rem; border-radius: 8px; font-size: 0.88rem;
+      opacity: 0; pointer-events: none; transition: 0.2s; z-index: 70;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge-logo">SM</div>
+      <span>Sports Meetup • Manager</span>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill">
+        <span id="fbDot" class="status-dot"></span>
+        <span id="fbStatus">Connecting...</span>
+      </div>
+      <a href="index.html" class="btn btn-outline">Logout</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <h2>Venue Hourly Rates</h2>
+      <div id="venueRatesGrid" class="grid" style="margin-bottom: 0;"></div>
+    </div>
+
+    <div class="card" style="overflow-x: auto;">
+      <h2>Reservations</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Venue</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Rate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="reservationsBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <button class="psb-fab" id="openPsbBtn" title="PSB Notes & Requests">PSB</button>
+
+  <div class="modal-backdrop" id="psbModal">
+    <div class="modal">
+      <h2>PSB Submission</h2>
+      <form id="psbForm">
+        <div class="form-group">
+          <label for="psbTitle">Subject</label>
+          <input id="psbTitle" type="text" placeholder="e.g. Court maintenance request" required />
+        </div>
+        <div class="form-group">
+          <label for="psbNote">Details</label>
+          <textarea id="psbNote" rows="4" placeholder="Enter PSB notes or updates..." required></textarea>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-outline" id="closePsbBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to Firebase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    window.smManagerState = {
+      venues: [
+        { id: "v1", name: "Redline Futsal Arena", sport: "Futsal", rate: 450 },
+        { id: "v2", name: "Cantt Badminton Hall", sport: "Badminton", rate: 300 },
+        { id: "v3", name: "Model Town Cricket Nets", sport: "Cricket", rate: 500 }
+      ],
+      reservations: [
+        { id: "r1", venue: "Redline Futsal Arena", user: "Ali Raza", date: "2026-12-29", time: "06:00 PM - 07:00 PM", rate: 450, status: "Confirmed" }
+      ]
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function renderRates() {
+      const grid = document.getElementById("venueRatesGrid");
+      grid.innerHTML = "";
+      window.smManagerState.venues.forEach(v => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <strong>${v.name}</strong>
+          <div style="color: var(--slate-500); font-size: 0.85rem; margin: 0.25rem 0 0.65rem;">${v.sport}</div>
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <select id="rate-${v.id}">
+              <option value="300" ${Number(v.rate) === 300 ? "selected" : ""}>300 PKR/hr</option>
+              <option value="450" ${Number(v.rate) === 450 ? "selected" : ""}>450 PKR/hr</option>
+              <option value="500" ${Number(v.rate) === 500 ? "selected" : ""}>500 PKR/hr</option>
+            </select>
+            <button class="btn btn-primary" onclick="window.updateRate('${v.id}')">Save</button>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderReservations() {
+      const tbody = document.getElementById("reservationsBody");
+      tbody.innerHTML = "";
+      window.smManagerState.reservations.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.venue}</td>
+          <td>${r.user || "User"}</td>
+          <td>${r.date}</td>
+          <td>${r.time}</td>
+          <td>${r.rate} PKR/hr</td>
+          <td>
+            <select onchange="window.updateResStatus('${r.id}', this.value)">
+              <option ${r.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
+              <option ${r.status === "Completed" ? "selected" : ""}>Completed</option>
+              <option ${r.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+            </select>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.updateRate = async (id) => {
+      const newRate = Number(document.getElementById(`rate-${id}`).value);
+      const v = window.smManagerState.venues.find(x => x.id === id);
+      if (v) v.rate = newRate;
+      if (window.updateVenueRateInFirebase) await window.updateVenueRateInFirebase(id, newRate);
+      showToast(`Updated rate to ${newRate} PKR/hr`);
+    };
+
+    window.updateResStatus = async (id, status) => {
+      const r = window.smManagerState.reservations.find(x => x.id === id);
+      if (r) r.status = status;
+      if (window.updateResStatusInFirebase) await window.updateResStatusInFirebase(id, status);
+      showToast(`Reservation marked ${status}`);
+    };
+
+    const modal = document.getElementById("psbModal");
+    document.getElementById("openPsbBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closePsbBtn").onclick = () => modal.classList.remove("open");
+
+    document.getElementById("psbForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("psbTitle").value.trim(),
+        note: document.getElementById("psbNote").value.trim(),
+        createdAt: new Date().toISOString()
+      };
+      if (window.savePsbToFirebase) await window.savePsbToFirebase(payload);
+      e.target.reset();
+      modal.classList.remove("open");
+      showToast("PSB request saved");
+    });
+
+    window.smManagerRender = () => { renderRates(); renderReservations(); };
+    window.smManagerRender();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmvTAJUva4ogzh6jEh19OGnNjhqtg0dpc",
+      authDomain: "sportsmeetup-b3991.firebaseapp.com",
+      projectId: "sportsmeetup-b3991",
+      storageBucket: "sportsmeetup-b3991.firebasestorage.app",
+      messagingSenderId: "1037950329186",
+      appId: "1:1037950329186:web:ccc52bcecc48e438f8cc3b"
+    };
+
+    const dot = document.getElementById("fbDot");
+    const status = document.getElementById("fbStatus");
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      dot.classList.add("connected");
+      status.textContent = "Firebase connected";
+
+      const vSnap = await getDocs(collection(db, "venues"));
+      if (!vSnap.empty) {
+        window.smManagerState.venues = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+      const rSnap = await getDocs(collection(db, "reservations"));
+      if (!rSnap.empty) {
+        window.smManagerState.reservations = rSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+      window.smManagerRender();
+
+      window.updateVenueRateInFirebase = async (id, rate) => {
+        try { await updateDoc(doc(db, "venues", id), { rate }); } catch (e) { console.warn(e); }
+      };
+      window.updateResStatusInFirebase = async (id, status) => {
+        try { await updateDoc(doc(db, "reservations", id), { status }); } catch (e) { console.warn(e); }
+      };
+      window.savePsbToFirebase = async (payload) => {
+        try { await addDoc(collection(db, "psb_requests"), payload); } catch (e) { console.warn(e); }
+      };
+    } catch (err) {
+      dot.classList.add("offline");
+      status.textContent = "Offline mode";
+      console.warn("Firebase init error:", err);
+    }
+  </script>
+</body>
+</html>
