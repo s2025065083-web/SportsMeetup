@@ -3,170 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sports Meetup - User Dashboard</title>
+  <title>Sports Meetup — User Portal</title>
   <style>
     :root {
-      --red-600: #dc2626;
-      --red-700: #b91c1c;
-      --red-50: #fef2f2;
-      --red-100: #fee2e2;
-      --slate-900: #0f172a;
-      --slate-700: #334155;
-      --slate-500: #64748b;
-      --slate-200: #e2e8f0;
-      --slate-100: #f1f5f9;
-      --white: #ffffff;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #14171c;
+      --muted: #5c6573;
+      --accent: #d92b2b;
+      --accent-dark: #b31f1f;
+      --border: #e3e6ec;
+      --ok: #15803d;
+      --warn: #b45309;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--red-50); color: var(--slate-900); min-height: 100vh; }
-
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
     header {
-      background: var(--white);
-      border-bottom: 1px solid var(--red-100);
-      padding: 1rem 1.5rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
       display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 20;
     }
-    .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 800; font-size: 1.15rem; color: var(--red-700); }
-    .badge-logo {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--red-600), var(--red-700));
-      color: var(--white); display: grid; place-items: center; font-weight: 800; font-size: 0.9rem;
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
     }
-    .header-actions { display: flex; align-items: center; gap: 0.75rem; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      border: 1px solid transparent;
+    }
+    nav a:hover, nav a.active { border-color: var(--border); background: var(--bg); }
     .status-pill {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.35rem 0.75rem; border-radius: 999px;
-      background: var(--red-50); border: 1px solid var(--red-100);
-      font-size: 0.8rem; color: var(--slate-700);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
     }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
-    .status-dot.connected { background: #16a34a; }
-    .status-dot.offline { background: #f59e0b; }
-
-    .btn {
-      border: none; border-radius: 8px; padding: 0.55rem 0.95rem;
-      font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: 0.15s;
-    }
-    .btn-primary { background: var(--red-600); color: var(--white); }
-    .btn-primary:hover { background: var(--red-700); }
-    .btn-outline { background: var(--white); color: var(--red-700); border: 1px solid var(--red-100); }
-    .btn-outline:hover { background: var(--red-50); }
-
-    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
-    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .tab-btn {
-      padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid var(--red-100);
-      background: var(--white); color: var(--slate-700); font-weight: 600; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--red-600); color: var(--white); border-color: var(--red-600); }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.connected { background: var(--ok); }
+    main { max-width: 1040px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
     .card {
-      background: var(--white); border: 1px solid var(--red-100);
-      border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.04);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
     }
-    .card h3 { font-size: 1.05rem; margin-bottom: 0.35rem; }
-    .meta { color: var(--slate-500); font-size: 0.88rem; margin-bottom: 0.75rem; }
-    .price { font-size: 1.15rem; font-weight: 800; color: var(--red-700); margin-bottom: 0.9rem; }
-
-    .hidden { display: none; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--slate-200); }
-    th { color: var(--slate-500); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; }
-    .tag {
-      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px;
-      font-size: 0.78rem; font-weight: 600; background: var(--red-100); color: var(--red-700);
+    h1, h2, h3 { margin: 0 0 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
     }
-
-    .form-group { margin-bottom: 0.85rem; }
-    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--slate-700); }
-    .form-group input, .form-group select {
-      width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px;
-      border: 1px solid var(--slate-200); font-size: 0.92rem;
+    button {
+      margin-top: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
     }
-
+    button:hover { background: var(--accent-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    .venue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .venue-item:last-child { border-bottom: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
     .toast {
-      position: fixed; bottom: 1.25rem; right: 1.25rem;
-      background: var(--slate-900); color: var(--white);
-      padding: 0.75rem 1.1rem; border-radius: 10px; font-size: 0.9rem;
-      opacity: 0; pointer-events: none; transition: 0.2s; z-index: 50;
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      max-width: 360px;
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="badge-logo">SM</div>
-      <span>Sports Meetup</span>
+      <span class="brand-badge">Sports Meetup</span>
+      <span>User Portal</span>
     </div>
-    <div class="header-actions">
-      <div class="status-pill">
-        <span id="fbDot" class="status-dot"></span>
-        <span id="fbStatus">Connecting...</span>
-      </div>
-      <a href="index.html" class="btn btn-outline">Logout</a>
-    </div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a class="active" href="user.html">User</a>
+      <a href="manager.html">Manager</a>
+      <a href="admin.html">Admin</a>
+      <span class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Offline mode</span>
+      </span>
+    </nav>
   </header>
 
   <main>
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="venues">Venues</button>
-      <button class="tab-btn" data-tab="book">Book a Slot</button>
-      <button class="tab-btn" data-tab="history">My History</button>
+    <div class="grid">
+      <section class="card">
+        <h2>Book a Venue</h2>
+        <form id="bookingForm">
+          <label for="userName">Your Name</label>
+          <input id="userName" name="userName" type="text" required placeholder="e.g. Ali Raza" />
+
+          <label for="venueSelect">Venue</label>
+          <select id="venueSelect" name="venueSelect" required></select>
+
+          <label for="bookDate">Date</label>
+          <input id="bookDate" name="bookDate" type="date" required />
+
+          <label for="timeSlot">Time Slot</label>
+          <select id="timeSlot" name="timeSlot" required>
+            <option value="05:00 PM - 06:00 PM">05:00 PM - 06:00 PM</option>
+            <option value="06:00 PM - 07:00 PM">06:00 PM - 07:00 PM</option>
+            <option value="07:00 PM - 08:00 PM">07:00 PM - 08:00 PM</option>
+            <option value="08:00 PM - 09:00 PM">08:00 PM - 09:00 PM</option>
+          </select>
+
+          <button type="submit">Confirm Reservation</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Available Venues</h2>
+        <div id="venueList"></div>
+      </section>
     </div>
 
-    <section id="tab-venues">
-      <div id="venuesGrid" class="grid"></div>
-    </section>
-
-    <section id="tab-book" class="hidden">
-      <div class="card" style="max-width: 520px;">
-        <h3 style="margin-bottom: 1rem;">Reserve a Venue</h3>
-        <form id="bookingForm">
-          <div class="form-group">
-            <label for="bookVenue">Venue</label>
-            <select id="bookVenue" required></select>
-          </div>
-          <div class="form-group">
-            <label for="bookName">Your Name</label>
-            <input id="bookName" type="text" placeholder="e.g. Ali Raza" required />
-          </div>
-          <div class="form-group">
-            <label for="bookDate">Date</label>
-            <input id="bookDate" type="date" required />
-          </div>
-          <div class="form-group">
-            <label for="bookTime">Time Slot</label>
-            <select id="bookTime" required>
-              <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
-              <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option>
-              <option value="06:00 PM - 07:00 PM">06:00 PM - 07:00 PM</option>
-              <option value="08:00 PM - 09:00 PM">08:00 PM - 09:00 PM</option>
-            </select>
-          </div>
-          <button type="submit" class="btn btn-primary" style="width: 100%;">Confirm Booking</button>
-        </form>
-      </div>
-    </section>
-
-    <section id="tab-history" class="hidden">
-      <div class="card" style="overflow-x: auto;">
-        <h3 style="margin-bottom: 0.75rem;">Reservation History</h3>
+    <section class="card">
+      <h2>My History</h2>
+      <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
               <th>Venue</th>
-              <th>Booked By</th>
+              <th>User</th>
               <th>Date</th>
               <th>Time</th>
-              <th>Rate</th>
+              <th>Rate (PKR/hr)</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -176,105 +193,200 @@
     </section>
   </main>
 
-  <div id="toast" class="toast"></div>
+  <div class="toast" id="toast"></div>
 
   <script>
-    const defaultVenues = [
-      { id: "v1", name: "Redline Futsal Arena", sport: "Futsal", location: "Gulberg", rate: 450 },
-      { id: "v2", name: "Cantt Badminton Hall", sport: "Badminton", location: "Cantt", rate: 300 },
-      { id: "v3", name: "Model Town Cricket Nets", sport: "Cricket", location: "Model Town", rate: 500 },
-      { id: "v4", name: "DHA Padel Court", sport: "Padel", location: "DHA Phase 5", rate: 500 },
-      { id: "v5", name: "Johar Table Tennis Club", sport: "Table Tennis", location: "Johar Town", rate: 300 },
-      { id: "v6", name: "Liberty Hoops Court", sport: "Basketball", location: "Liberty", rate: 450 }
+    const DEFAULT_VENUES = [
+      { id: "v1", name: "Redline Futsal Arena", sport: "Futsal", location: "Gulberg", rate: 450, status: "Approved" },
+      { id: "v2", name: "Cantt Badminton Hall", sport: "Badminton", location: "Cantt", rate: 300, status: "Approved" },
+      { id: "v3", name: "Model Town Cricket Nets", sport: "Cricket", location: "Model Town", rate: 500, status: "Approved" },
+      { id: "v4", name: "DHA Padel Court", sport: "Padel", location: "DHA Phase 5", rate: 500, status: "Under Review" },
+      { id: "v5", name: "Johar Table Tennis Club", sport: "Table Tennis", location: "Johar Town", rate: 300, status: "Approved" },
+      { id: "v6", name: "Liberty Hoops Court", sport: "Basketball", location: "Liberty", rate: 450, status: "Flagged" }
     ];
 
-    window.smUserState = {
-      venues: [...defaultVenues],
-      reservations: [
-        { venue: "Redline Futsal Arena", user: "Guest User", date: "2026-12-28", time: "06:00 PM - 07:00 PM", rate: 450, status: "Confirmed" }
-      ]
-    };
+    let venues = [...DEFAULT_VENUES];
+    let reservations = [];
 
     function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2600);
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
     }
 
     function renderVenues() {
-      const grid = document.getElementById("venuesGrid");
-      const select = document.getElementById("bookVenue");
-      grid.innerHTML = "";
-      select.innerHTML = "";
-      window.smUserState.venues.forEach(v => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <h3>${v.name}</h3>
-          <div class="meta">${v.sport} • ${v.location}</div>
-          <div class="price">${v.rate} PKR/hr</div>
-          <button class="btn btn-primary" onclick="window.quickSelectVenue('${v.name.replace(/'/g, "\\'")}')">Book Now</button>
-        `;
-        grid.appendChild(card);
+      const list = document.getElementById("venueList");
+      const select = document.getElementById("venueSelect");
+      const currentVal = select.value;
 
-        const opt = document.createElement("option");
-        opt.value = v.name;
-        opt.textContent = `${v.name} (${v.rate} PKR/hr)`;
-        select.appendChild(opt);
-      });
+      list.innerHTML = venues.map((v) => `
+        <div class="venue-item">
+          <div>
+            <strong>${escapeHtml(v.name)}</strong>
+            <div class="muted">${escapeHtml(v.sport)} · ${escapeHtml(v.location)} · ${escapeHtml(v.status)}</div>
+          </div>
+          <div><strong>${Number(v.rate) || 450} PKR/hr</strong></div>
+        </div>
+      `).join("");
+
+      select.innerHTML = venues.map((v) => `
+        <option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${Number(v.rate) || 450} PKR/hr)</option>
+      `).join("");
+
+      if (currentVal && venues.some((v) => v.name === currentVal)) {
+        select.value = currentVal;
+      }
     }
 
     function renderHistory() {
       const tbody = document.getElementById("historyBody");
-      tbody.innerHTML = "";
-      window.smUserState.reservations.forEach(r => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${r.venue}</td>
-          <td>${r.user || "User"}</td>
-          <td>${r.date}</td>
-          <td>${r.time}</td>
-          <td>${r.rate} PKR/hr</td>
-          <td><span class="tag">${r.status || "Confirmed"}</span></td>
-        `;
-        tbody.appendChild(tr);
-      });
+      if (!reservations.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">No reservations yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = reservations.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.venue)}</td>
+          <td>${escapeHtml(r.user)}</td>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.time)}</td>
+          <td>${Number(r.rate) || 450}</td>
+          <td>${escapeHtml(r.status || "Confirmed")}</td>
+        </tr>
+      `).join("");
     }
-
-    window.quickSelectVenue = (venueName) => {
-      document.getElementById("bookVenue").value = venueName;
-      switchTab("book");
-    };
-
-    function switchTab(tab) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["venues", "book", "history"].forEach(id => {
-        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab);
-      });
-    }
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
 
     document.getElementById("bookingForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const venueName = document.getElementById("bookVenue").value;
-      const venue = window.smUserState.venues.find(v => v.name === venueName) || { rate: 450 };
+      const user = document.getElementById("userName").value.trim();
+      const venueName = document.getElementById("venueSelect").value;
+      const date = document.getElementById("bookDate").value;
+      const time = document.getElementById("timeSlot").value;
+
+      if (!user || !venueName || !date || !time) {
+        showToast("Please complete all booking fields.");
+        return;
+      }
+
+      const matchedVenue = venues.find((v) => v.name === venueName);
       const record = {
         venue: venueName,
-        user: document.getElementById("bookName").value.trim(),
-        date: document.getElementById("bookDate").value,
-        time: document.getElementById("bookTime").value,
-        rate: venue.rate,
+        venueId: matchedVenue?.id || "",
+        user,
+        date,
+        time,
+        rate: Number(matchedVenue?.rate) || 450,
         status: "Confirmed",
         createdAt: new Date().toISOString()
       };
-      window.smUserState.reservations.unshift(record);
-      renderHistory();
+
       if (window.saveReservationToFirebase) {
-        await window.saveReservationToFirebase(record);
+        const res = await window.saveReservationToFirebase(record);
+        if (!res?.ok) {
+          showToast("Firebase write failed — check Console (F12).");
+          return;
+        }
+        record.id = res.id;
       }
+
+      reservations = [record, ...reservations];
+      renderHistory();
       e.target.reset();
-      showToast(`Booked ${venueName} (${venue.rate} PKR/hr)`);
+      showToast("Reservation saved to Firebase.");
+    });
+
+    // Default date to today
+    const dateInput = document.getElementById("bookDate");
+    if (!dateInput.value) {
+      dateInput.value = new Date().toISOString().slice(0, 10);
+    }
+
+    renderVenues();
+    renderHistory();
+
+    window.__userPortalHooks = {
+      setVenues(nextVenues) {
+        if (Array.isArray(nextVenues) && nextVenues.length) {
+          venues = nextVenues;
+          renderVenues();
+        }
+      },
+      setReservations(nextReservations) {
+        reservations = Array.isArray(nextReservations) ? nextReservations : [];
+        renderHistory();
+      }
+    };
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      projectId: "sportsmeetup-b3991"
+    };
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    function setConnected(ok, label) {
+      statusDot.classList.toggle("connected", ok);
+      statusText.textContent = label;
+    }
+
+    let db = null;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+
+      // Verify read access before marking connected
+      const venuesSnap = await getDocs(collection(db, "venues"));
+      if (!venuesSnap.empty) {
+        const loadedVenues = venuesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        window.__userPortalHooks?.setVenues(loadedVenues);
+      }
+
+      let resSnap;
+      try {
+        resSnap = await getDocs(query(collection(db, "reservations"), orderBy("createdAt", "desc")));
+      } catch {
+        resSnap = await getDocs(collection(db, "reservations"));
+      }
+      const loadedReservations = resSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      window.__userPortalHooks?.setReservations(loadedReservations);
+
+      setConnected(true, "Firebase connected");
+    } catch (err) {
+      console.error("Firestore init/read failed:", err);
+      setConnected(false, "Offline mode");
+    }
+
+    window.saveReservationToFirebase = async (record) => {
+      if (!db) {
+        console.error("Firestore write failed: db is not initialized.");
+        return { ok: false, error: new Error("Firestore not initialized") };
+      }
+      try {
+        const ref = await addDoc(collection(db, "reservations"), record);
+        setConnected(true, "Firebase connected");
+        return { ok: true, id: ref.id };
+      } catch (err) {
+        console.error("Firestore write failed:", err);
+        setConnected(false, "Offline mode");
+        return { ok: false, error: err };
+      }
+    };
+  </script>
+</body>
+</html>
