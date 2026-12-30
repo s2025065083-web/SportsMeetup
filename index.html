@@ -1,678 +1,301 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sports Meetup - Login</title>
-    <style>
-        /* Reset & Base Styles */
-        *, *::before, *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        :root {
-            --red-primary: #dc2626;
-            --red-hover: #b91c1c;
-            --red-dark: #991b1b;
-            --red-tint: #fef2f2;
-            --red-tint-border: #fee2e2;
-            --white: #ffffff;
-            --text-dark: #171717;
-            --text-muted: #525252;
-            --border-neutral: #e5e5e5;
-            --focus-ring: rgba(220, 38, 38, 0.2);
-            --success-bg: #f0fdf4;
-            --success-border: #bbf7d0;
-            --success-text: #166534;
-            --info-bg: #eff6ff;
-            --info-border: #bfdbfe;
-            --info-text: #1e40af;
-        }
-
-        body {
-            min-height: 100vh;
-            width: 100%;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #fef2f2 55%, #fee2e2 100%);
-            color: var(--text-dark);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 16px;
-            line-height: 1.5;
-            position: relative;
-        }
-
-        /* Top Decorative Accent Bar */
-        .top-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 6px;
-            background: linear-gradient(90deg, var(--red-hover), var(--red-primary), #ef4444);
-            z-index: 10;
-        }
-
-        /* Top Sports Meetup Text Logo Badge */
-        .logo-header {
-            margin-bottom: 24px;
-            text-align: center;
-        }
-
-        .logo-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            background-color: var(--white);
-            border: 1.5px solid var(--red-tint-border);
-            padding: 10px 22px;
-            border-radius: 9999px;
-            box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
-            text-decoration: none;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .logo-badge:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 14px 28px -6px rgba(220, 38, 38, 0.18), 0 6px 12px -2px rgba(0, 0, 0, 0.05);
-        }
-
-        .logo-icon {
-            width: 30px;
-            height: 30px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, var(--red-primary), var(--red-hover));
-            color: var(--white);
-            font-weight: 800;
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            letter-spacing: -0.5px;
-        }
-
-        .logo-text {
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: -0.4px;
-            color: var(--red-primary);
-        }
-
-        .logo-text span {
-            color: var(--text-dark);
-        }
-
-        /* Centered White Login Card */
-        .login-card {
-            width: 100%;
-            max-width: 420px;
-            background-color: var(--white);
-            border-radius: 18px;
-            border: 1px solid var(--red-tint-border);
-            box-shadow: 0 20px 35px -10px rgba(185, 28, 28, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
-            overflow: hidden;
-        }
-
-        .card-accent-stripe {
-            height: 6px;
-            width: 100%;
-            background: linear-gradient(90deg, var(--red-primary), var(--red-hover));
-        }
-
-        .card-body {
-            padding: 32px 28px;
-        }
-
-        .card-header {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-
-        .card-header h1 {
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--text-dark);
-            margin-bottom: 6px;
-            letter-spacing: -0.3px;
-        }
-
-        .card-header p {
-            font-size: 14px;
-            color: var(--text-muted);
-        }
-
-        /* Inline Feedback Message Box */
-        .feedback-box {
-            display: none;
-            padding: 12px 14px;
-            border-radius: 10px;
-            font-size: 13.5px;
-            font-weight: 500;
-            margin-bottom: 18px;
-            border: 1px solid transparent;
-            line-height: 1.4;
-        }
-
-        .feedback-box.show {
-            display: block;
-            animation: fadeIn 0.2s ease-out;
-        }
-
-        .feedback-box.error {
-            background-color: var(--red-tint);
-            border-color: #fecaca;
-            color: var(--red-dark);
-        }
-
-        .feedback-box.success {
-            background-color: var(--success-bg);
-            border-color: var(--success-border);
-            color: var(--success-text);
-        }
-
-        .feedback-box.info {
-            background-color: var(--info-bg);
-            border-color: var(--info-border);
-            color: var(--info-text);
-        }
-
-        .feedback-link {
-            display: inline-block;
-            margin-left: 6px;
-            color: inherit;
-            font-weight: 800;
-            text-decoration: underline;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Form Elements */
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        .label-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 6px;
-        }
-
-        label {
-            display: block;
-            font-size: 13.5px;
-            font-weight: 600;
-            color: var(--text-dark);
-        }
-
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        input[type="text"],
-        input[type="password"] {
-            width: 100%;
-            padding: 12px 14px;
-            font-size: 14.5px;
-            color: var(--text-dark);
-            background-color: var(--white);
-            border: 1.5px solid var(--border-neutral);
-            border-radius: 10px;
-            outline: none;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        input[type="text"]::placeholder,
-        input[type="password"]::placeholder {
-            color: #a3a3a3;
-        }
-
-        input[type="text"]:focus,
-        input[type="password"]:focus {
-            border-color: var(--red-primary);
-            box-shadow: 0 0 0 3.5px var(--focus-ring);
-        }
-
-        .password-input {
-            padding-right: 68px !important;
-        }
-
-        /* Toggle Password Button */
-        .toggle-pw-btn {
-            position: absolute;
-            right: 8px;
-            background: var(--red-tint);
-            color: var(--red-primary);
-            border: 1px solid var(--red-tint-border);
-            border-radius: 7px;
-            padding: 5px 10px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
-
-        .toggle-pw-btn:hover {
-            background-color: var(--red-tint-border);
-            color: var(--red-hover);
-        }
-
-        /* Forgot Password Link Button */
-        .forgot-btn {
-            background: none;
-            border: none;
-            color: var(--red-primary);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            padding: 2px 4px;
-            border-radius: 4px;
-            transition: color 0.2s ease;
-        }
-
-        .forgot-btn:hover {
-            color: var(--red-hover);
-            text-decoration: underline;
-        }
-
-        /* Primary Login Button */
-        .btn-primary {
-            width: 100%;
-            padding: 13px 16px;
-            background-color: var(--red-primary);
-            color: var(--white);
-            border: none;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
-            transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
-        }
-
-        .btn-primary:hover {
-            background-color: var(--red-hover);
-            box-shadow: 0 6px 16px rgba(185, 28, 28, 0.3);
-        }
-
-        .btn-primary:active {
-            transform: scale(0.99);
-        }
-
-        /* Divider */
-        .divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            margin: 22px 0 18px;
-            color: #a3a3a3;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .divider::before,
-        .divider::after {
-            content: "";
-            flex: 1;
-            border-bottom: 1px solid var(--border-neutral);
-        }
-
-        .divider span {
-            padding: 0 12px;
-        }
-
-        /* Secondary Actions Grid */
-        .secondary-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-
-        /* Sign Up Button (White bg, Crimson Red border & text) */
-        .btn-signup {
-            grid-column: 1 / -1;
-            padding: 11px 14px;
-            background-color: var(--white);
-            color: var(--red-primary);
-            border: 1.5px solid var(--red-primary);
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
-
-        .btn-signup:hover {
-            background-color: var(--red-tint);
-            color: var(--red-hover);
-            border-color: var(--red-hover);
-        }
-
-        /* Admin & Manager Login Buttons (Soft Rose-Red tint) */
-        .btn-admin,
-        .btn-manager {
-            padding: 11px 14px;
-            background-color: var(--red-tint);
-            color: var(--red-dark);
-            border: 1.5px solid var(--red-tint-border);
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.2s ease, border-color 0.2s ease;
-        }
-
-        .btn-admin:hover,
-        .btn-manager:hover {
-            background-color: var(--red-tint-border);
-            border-color: #fca5a5;
-        }
-
-        /* Subtle Firebase Connection Status Pill */
-        .firebase-status {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            margin-top: 18px;
-            padding: 5px 12px;
-            border-radius: 9999px;
-            font-size: 11.5px;
-            font-weight: 600;
-            color: var(--text-muted);
-            background-color: #fafafa;
-            border: 1px solid var(--border-neutral);
-            width: 100%;
-        }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 9999px;
-            background-color: #a3a3a3;
-            flex-shrink: 0;
-            transition: background-color 0.25s ease;
-        }
-
-        .status-dot.online {
-            background-color: #16a34a;
-        }
-
-        .status-dot.offline {
-            background-color: #d97706;
-        }
-
-        /* Responsive Tweaks */
-        @media (max-width: 440px) {
-            .card-body {
-                padding: 26px 20px;
-            }
-            .secondary-actions {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Meetup — Login & Portal</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #14171c;
+      --muted: #5c6573;
+      --accent: #d92b2b;
+      --accent-dark: #b31f1f;
+      --border: #e3e6ec;
+      --ok: #15803d;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      border: 1px solid transparent;
+    }
+    nav a:hover, nav a.active { border-color: var(--border); background: var(--bg); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.connected { background: var(--ok); }
+    main {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    h1, h2 { margin: 0 0 10px; }
+    p { margin: 0 0 12px; line-height: 1.5; }
+    .muted { color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: var(--accent-dark); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover { background: var(--bg); }
+    .portal-links { display: grid; gap: 10px; margin-top: 12px; }
+    .portal-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .portal-link:hover { background: var(--bg); }
+    .status-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .status-msg.error { color: var(--accent-dark); border-color: #f3c2c2; background: #fff5f5; }
+    .status-msg.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+  </style>
 </head>
 <body>
-    <!-- Subtle Top Crimson Accent Bar -->
-    <div class="top-bar"></div>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">Sports Meetup</span>
+      <span>Lahore Booking Platform</span>
+    </div>
+    <nav>
+      <a class="active" href="index.html">Home</a>
+      <a href="user.html">User</a>
+      <a href="manager.html">Manager</a>
+      <a href="admin.html">Admin</a>
+      <span class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Not signed in</span>
+      </span>
+    </nav>
+  </header>
 
-    <!-- Top Logo Badge -->
-    <header class="logo-header">
-        <a href="#top" class="logo-badge" aria-label="Sports Meetup Home">
-            <span class="logo-icon">SM</span>
-            <span class="logo-text">Sports <span>Meetup</span></span>
+  <main>
+    <section class="card">
+      <h1>Welcome to Sports Meetup</h1>
+      <p class="muted">
+        Sign in with your account to book venues, manage rates and PSB requests, or oversee users and complaints.
+      </p>
+
+      <div class="portal-links">
+        <a class="portal-link" href="user.html">
+          <span>User Portal</span>
+          <span class="muted">Book venues & view history →</span>
         </a>
-    </header>
+        <a class="portal-link" href="manager.html">
+          <span>Manager Portal</span>
+          <span class="muted">Rates, bookings & PSB →</span>
+        </a>
+        <a class="portal-link" href="admin.html">
+          <span>Admin Portal</span>
+          <span class="muted">Approvals, roles & issues →</span>
+        </a>
+      </div>
+    </section>
 
-    <!-- Main Login Card -->
-    <main class="login-card">
-        <div class="card-accent-stripe"></div>
-        <div class="card-body">
-            <div class="card-header">
-                <h1>Welcome Back</h1>
-                <p>Sign in to your account to join games &amp; events</p>
-            </div>
+    <section class="card" id="authCard">
+      <h2>Sign In or Create Account</h2>
+      <form id="authForm">
+        <label for="authName">Full Name (for new accounts)</label>
+        <input id="authName" type="text" placeholder="e.g. Ali Raza" />
 
-            <!-- Inline Feedback Message Box -->
-            <div id="feedbackBox" class="feedback-box" role="alert" aria-live="polite"></div>
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" required placeholder="you@example.com" />
 
-            <!-- Login Form -->
-            <form id="loginForm" novalidate>
-                <!-- Username Field -->
-                <div class="form-group">
-                    <div class="label-row">
-                        <label for="username">Username</label>
-                    </div>
-                    <div class="input-wrapper">
-                        <input
-                            type="text"
-                            id="username"
-                            name="username"
-                            placeholder="Enter your username"
-                            autocomplete="username"
-                            required
-                        >
-                    </div>
-                </div>
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
 
-                <!-- Password Field with Show/Hide Toggle -->
-                <div class="form-group">
-                    <div class="label-row">
-                        <label for="password">Password</label>
-                        <button type="button" id="forgotBtn" class="forgot-btn">Forgot Password?</button>
-                    </div>
-                    <div class="input-wrapper">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            class="password-input"
-                            placeholder="Enter your password"
-                            autocomplete="current-password"
-                            required
-                        >
-                        <button type="button" id="togglePasswordBtn" class="toggle-pw-btn" aria-label="Show password">
-                            Show
-                        </button>
-                    </div>
-                </div>
+        <label for="authRole">Role (for new accounts)</label>
+        <select id="authRole">
+          <option value="User">User</option>
+          <option value="Manager">Manager</option>
+          <option value="Admin">Admin</option>
+        </select>
 
-                <!-- Primary Login Button -->
-                <button type="submit" id="loginBtn" class="btn-primary">
-                    Login
-                </button>
-            </form>
-
-            <!-- Divider -->
-            <div class="divider"><span>Or</span></div>
-
-            <!-- Sign Up, Admin Login & Manager Login Buttons -->
-            <div class="secondary-actions">
-                <button type="button" id="signUpBtn" class="btn-signup">
-                    Sign Up
-                </button>
-                <button type="button" id="adminBtn" class="btn-admin">
-                    Admin Login
-                </button>
-                <button type="button" id="managerBtn" class="btn-manager">
-                    Manager Login
-                </button>
-            </div>
-
-            <!-- Subtle Firebase Connection Status Indicator -->
-            <div class="firebase-status" id="firebaseStatus" aria-live="polite">
-                <span class="status-dot" id="firebaseStatusDot"></span>
-                <span id="firebaseStatusText">Connecting to Firebase...</span>
-            </div>
+        <div class="btn-row">
+          <button type="submit" id="loginBtn">Sign In</button>
+          <button type="button" class="secondary" id="registerBtn">Create Account</button>
+          <button type="button" class="secondary" id="logoutBtn" style="display:none;">Sign Out</button>
         </div>
-    </main>
+      </form>
 
-    <!-- Inline JavaScript for Interactivity -->
-    <script>
-        (function () {
-            const form = document.getElementById("loginForm");
-            const usernameInput = document.getElementById("username");
-            const passwordInput = document.getElementById("password");
-            const togglePasswordBtn = document.getElementById("togglePasswordBtn");
-            const forgotBtn = document.getElementById("forgotBtn");
-            const signUpBtn = document.getElementById("signUpBtn");
-            const adminBtn = document.getElementById("adminBtn");
-            const managerBtn = document.getElementById("managerBtn");
-            const feedbackBox = document.getElementById("feedbackBox");
+      <div class="status-msg muted" id="authStatus">Not signed in.</div>
+    </section>
+  </main>
 
-            function showFeedback(message, type, targetPage) {
-                feedbackBox.innerHTML = "";
-                feedbackBox.appendChild(document.createTextNode(message));
+  <script type="module">
+    import { loginUser, registerUser, logoutUser, watchAuth } from "./auth.js";
 
-                if (targetPage) {
-                    const link = document.createElement("a");
-                    link.href = targetPage;
-                    link.className = "feedback-link";
-                    link.textContent = "Open " + targetPage;
-                    feedbackBox.appendChild(link);
-                }
+    const form = document.getElementById("authForm");
+    const authStatus = document.getElementById("authStatus");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-                feedbackBox.className = "feedback-box show " + type;
-            }
+    function setMessage(text, type = "") {
+      authStatus.textContent = text;
+      authStatus.className = `status-msg ${type}`.trim();
+    }
 
-            async function redirectToPage(targetPage, label, role) {
-                const enteredUser = usernameInput.value.trim();
-                showFeedback(label + " selected. Saving activity & redirecting to " + targetPage + "...", "info", targetPage);
+    function redirectForRole(role) {
+      if (role === "Admin") location.href = "admin.html";
+      else if (role === "Manager") location.href = "manager.html";
+      else location.href = "user.html";
+    }
 
-                // Attempt to log login selection to Firestore (graceful fallback if offline/sandboxed)
-                if (typeof window.logLoginActivity === "function") {
-                    try {
-                        await Promise.race([
-                            window.logLoginActivity(role, enteredUser),
-                            new Promise(function (resolve) { setTimeout(resolve, 900); })
-                        ]);
-                    } catch (err) {
-                        console.warn("Firestore log skipped:", err);
-                    }
-                }
+    watchAuth((user, profile) => {
+      if (user) {
+        const displayName = profile?.name || user.email;
+        const role = profile?.role || "User";
+        statusDot.classList.add("connected");
+        statusText.textContent = `${displayName} (${role})`;
+        setMessage(`Signed in as ${displayName} — Role: ${role}`, "ok");
+        logoutBtn.style.display = "inline-block";
+      } else {
+        statusDot.classList.remove("connected");
+        statusText.textContent = "Not signed in";
+        setMessage("Not signed in.", "muted");
+        logoutBtn.style.display = "none";
+      }
+    });
 
-                const isSandboxed =
-                    window.location.protocol === "blob:" ||
-                    window.location.protocol === "about:" ||
-                    window.location.protocol === "data:";
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
 
-                if (!isSandboxed) {
-                    window.setTimeout(function () {
-                        try {
-                            window.location.href = targetPage;
-                        } catch (err) {
-                            showFeedback("Automatic redirect was blocked. Use the link below:", "info", targetPage);
-                        }
-                    }, 180);
-                }
-            }
-
-            // Toggle Password Visibility
-            togglePasswordBtn.addEventListener("click", function () {
-                const isHidden = passwordInput.type === "password";
-                passwordInput.type = isHidden ? "text" : "password";
-                togglePasswordBtn.textContent = isHidden ? "Hide" : "Show";
-                togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
-            });
-
-            // Handle Login Form Submission (no username/password validation)
-            form.addEventListener("submit", function (event) {
-                event.preventDefault();
-                redirectToPage("user.html", "User Login", "User");
-            });
-
-            // Forgot Password Button
-            forgotBtn.addEventListener("click", function () {
-                const username = usernameInput.value.trim();
-                const msg = username
-                    ? "Password reset notice prepared for \"" + username + "\"."
-                    : "Password reset notice: check your registered email or contact support.";
-                showFeedback(msg, "info");
-            });
-
-            // Sign Up Button
-            signUpBtn.addEventListener("click", function () {
-                redirectToPage("signup.html", "Sign Up", "Sign Up");
-            });
-
-            // Admin Login Button
-            adminBtn.addEventListener("click", function () {
-                redirectToPage("admin.html", "Admin Login", "Admin");
-            });
-
-            // Manager Login Button
-            managerBtn.addEventListener("click", function () {
-                redirectToPage("manager.html", "Manager Login", "Manager");
-            });
-        })();
-    </script>
-
-    <!-- Firebase SDK & Cloud Firestore Initialization -->
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-      import {
-        getFirestore,
-        collection,
-        addDoc,
-        serverTimestamp
-      } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-      const firebaseConfig = {
-        apiKey: "AIzaSyDmvTAJUva4ogzh6jEh19OGnNjhqtg0dpc",
-        authDomain: "sportsmeetup-b3991.firebaseapp.com",
-        projectId: "sportsmeetup-b3991",
-        storageBucket: "sportsmeetup-b3991.firebasestorage.app",
-        messagingSenderId: "1037950329186",
-        appId: "1:1037950329186:web:ccc52bcecc48e438f8cc3b"
-      };
-
-      const statusDot = document.getElementById("firebaseStatusDot");
-      const statusText = document.getElementById("firebaseStatusText");
-
-      function setFirebaseStatus(state, label) {
-        if (!statusDot || !statusText) return;
-        statusDot.className = "status-dot " + state;
-        statusText.textContent = label;
+      if (!email || !password) {
+        setMessage("Please enter your email and password.", "error");
+        return;
       }
 
+      setMessage("Signing in...", "muted");
       try {
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        window.sportsMeetupFirebaseApp = app;
-        window.sportsMeetupDb = db;
-
-        setFirebaseStatus("online", "Firebase connected • sportsmeetup-b3991");
-
-        // Log button selection to Firestore "login_activity" collection
-        window.logLoginActivity = async function (role, username) {
-          try {
-            await addDoc(collection(db, "login_activity"), {
-              role: role,
-              username: username || "anonymous",
-              timestamp: serverTimestamp(),
-              clientTime: new Date().toISOString()
-            });
-          } catch (error) {
-            console.warn("Could not write to login_activity (offline or rules):", error);
-            setFirebaseStatus("offline", "Firebase offline • redirecting locally");
-          }
-        };
-      } catch (initError) {
-        console.warn("Firebase initialization fallback:", initError);
-        setFirebaseStatus("offline", "Firebase offline • local preview mode");
+        const { profile } = await loginUser({ email, password });
+        redirectForRole(profile?.role || "User");
+      } catch (err) {
+        console.error("Sign-in error:", err);
+        setMessage(`Sign-in failed: ${err.message}`, "error");
       }
-    </script>
+    });
+
+    document.getElementById("registerBtn").addEventListener("click", async () => {
+      const name = document.getElementById("authName").value.trim() || "Member";
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const role = document.getElementById("authRole").value;
+
+      if (!email || password.length < 6) {
+        setMessage("Enter a valid email and a password of at least 6 characters.", "error");
+        return;
+      }
+
+      setMessage("Creating account...", "muted");
+      try {
+        const { profile } = await registerUser({ name, email, password, role });
+        redirectForRole(profile?.role || role);
+      } catch (err) {
+        console.error("Registration error:", err);
+        setMessage(`Registration failed: ${err.message}`, "error");
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await logoutUser();
+        setMessage("Signed out.", "muted");
+      } catch (err) {
+        console.error("Sign-out error:", err);
+        setMessage(`Sign-out failed: ${err.message}`, "error");
+      }
+    });
+  </script>
 </body>
 </html>
