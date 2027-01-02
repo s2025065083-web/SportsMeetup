@@ -19,6 +19,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--red-50); color: var(--slate-900); min-height: 100vh; }
+    body.auth-locked main { visibility: hidden; }
 
     header {
       background: var(--white); border-bottom: 1px solid var(--red-100);
@@ -86,7 +87,7 @@
     .toast.show { opacity: 1; }
   </style>
 </head>
-<body>
+<body class="auth-locked">
   <header>
     <div class="brand">
       <div class="badge-logo">SM</div>
@@ -95,9 +96,9 @@
     <div class="header-actions">
       <div class="status-pill">
         <span id="fbDot" class="status-dot"></span>
-        <span id="fbStatus">Connecting...</span>
+        <span id="fbStatus">Checking access...</span>
       </div>
-      <a href="index.html" id="logoutLink" class="btn btn-outline">Logout</a>
+      <button type="button" id="logoutBtn" class="btn btn-outline">Logout</button>
     </div>
   </header>
 
@@ -301,55 +302,61 @@
   </script>
 
   <script type="module">
-    import { supabase, logoutUser } from "./auth.js";
+    import { supabase, requireRole, logoutUser } from "./auth.js";
 
     const dot = document.getElementById("fbDot");
     const status = document.getElementById("fbStatus");
-    const logoutLink = document.getElementById("logoutLink");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    logoutLink?.addEventListener("click", async (e) => {
-      e.preventDefault();
+    logoutBtn?.addEventListener("click", async () => {
       try { await logoutUser(); } catch (err) { console.warn(err); }
-      window.location.href = "index.html";
+      window.location.replace("index.html");
     });
 
-    try {
-      const [uRes, vRes, qRes, cRes] = await Promise.all([
-        supabase.from("users").select("*").order("created_at", { ascending: false }),
-        supabase.from("venues").select("*").order("name", { ascending: true }),
-        supabase.from("queries").select("*").order("created_at", { ascending: false }),
-        supabase.from("complaints").select("*").order("created_at", { ascending: false })
-      ]);
+    const session = await requireRole(["Admin"]);
+    if (!session) {
+      // Redirecting to index.html
+    } else {
+      document.body.classList.remove("auth-locked");
 
-      if (uRes.error) throw uRes.error;
-      if (vRes.error) throw vRes.error;
-      if (qRes.error) throw qRes.error;
-      if (cRes.error) throw cRes.error;
+      try {
+        const [uRes, vRes, qRes, cRes] = await Promise.all([
+          supabase.from("users").select("*").order("created_at", { ascending: false }),
+          supabase.from("venues").select("*").order("name", { ascending: true }),
+          supabase.from("queries").select("*").order("created_at", { ascending: false }),
+          supabase.from("complaints").select("*").order("created_at", { ascending: false })
+        ]);
 
-      if (uRes.data?.length) window.smAdminState.users = uRes.data;
-      if (vRes.data?.length) window.smAdminState.listings = vRes.data;
-      if (qRes.data?.length) window.smAdminState.queries = qRes.data;
-      if (cRes.data?.length) window.smAdminState.complaints = cRes.data;
+        if (uRes.error) throw uRes.error;
+        if (vRes.error) throw vRes.error;
+        if (qRes.error) throw qRes.error;
+        if (cRes.error) throw cRes.error;
 
-      dot.classList.remove("offline");
-      dot.classList.add("connected");
-      status.textContent = "Supabase connected";
-      window.smAdminRender();
+        if (uRes.data?.length) window.smAdminState.users = uRes.data;
+        if (vRes.data?.length) window.smAdminState.listings = vRes.data;
+        if (qRes.data?.length) window.smAdminState.queries = qRes.data;
+        if (cRes.data?.length) window.smAdminState.complaints = cRes.data;
 
-      window.updateAdminFirestore = async (col, id, field, value) => {
-        const numericId = Number(id);
-        const filterId = (col === "users" || col === "venues" || Number.isNaN(numericId)) ? id : numericId;
-        const { error } = await supabase
-          .from(col)
-          .update({ [field]: value })
-          .eq("id", filterId);
-        if (error) console.warn("Supabase update error:", error);
-      };
-    } catch (err) {
-      dot.classList.remove("connected");
-      dot.classList.add("offline");
-      status.textContent = "Offline mode";
-      console.warn("Supabase init error:", err);
+        dot.classList.remove("offline");
+        dot.classList.add("connected");
+        status.textContent = "Supabase connected";
+        window.smAdminRender();
+
+        window.updateAdminFirestore = async (col, id, field, value) => {
+          const numericId = Number(id);
+          const filterId = (col === "users" || col === "venues" || Number.isNaN(numericId)) ? id : numericId;
+          const { error } = await supabase
+            .from(col)
+            .update({ [field]: value })
+            .eq("id", filterId);
+          if (error) console.warn("Supabase update error:", error);
+        };
+      } catch (err) {
+        dot.classList.remove("connected");
+        dot.classList.add("offline");
+        status.textContent = "Offline mode";
+        console.warn("Supabase init error:", err);
+      }
     }
   </script>
 </body>
