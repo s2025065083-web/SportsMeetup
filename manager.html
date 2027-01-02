@@ -19,6 +19,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--red-50); color: var(--slate-900); min-height: 100vh; padding-bottom: 5rem; }
+    body.auth-locked main, body.auth-locked .psb-fab { visibility: hidden; }
 
     header {
       background: var(--white); border-bottom: 1px solid var(--red-100);
@@ -99,7 +100,7 @@
     .toast.show { opacity: 1; }
   </style>
 </head>
-<body>
+<body class="auth-locked">
   <header>
     <div class="brand">
       <div class="badge-logo">SM</div>
@@ -108,9 +109,9 @@
     <div class="header-actions">
       <div class="status-pill">
         <span id="fbDot" class="status-dot"></span>
-        <span id="fbStatus">Connecting...</span>
+        <span id="fbStatus">Checking access...</span>
       </div>
-      <a href="index.html" id="logoutLink" class="btn btn-outline">Logout</a>
+      <button type="button" id="logoutBtn" class="btn btn-outline">Logout</button>
     </div>
   </header>
 
@@ -275,68 +276,74 @@
   </script>
 
   <script type="module">
-    import { supabase, logoutUser } from "./auth.js";
+    import { supabase, requireRole, logoutUser } from "./auth.js";
 
     const dot = document.getElementById("fbDot");
     const status = document.getElementById("fbStatus");
-    const logoutLink = document.getElementById("logoutLink");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    logoutLink?.addEventListener("click", async (e) => {
-      e.preventDefault();
+    logoutBtn?.addEventListener("click", async () => {
       try { await logoutUser(); } catch (err) { console.warn(err); }
-      window.location.href = "index.html";
+      window.location.replace("index.html");
     });
 
-    try {
-      const [vRes, rRes] = await Promise.all([
-        supabase.from("venues").select("*").order("name", { ascending: true }),
-        supabase.from("reservations").select("*").order("created_at", { ascending: false })
-      ]);
+    const session = await requireRole(["Manager", "Admin"]);
+    if (!session) {
+      // Redirecting to index.html
+    } else {
+      document.body.classList.remove("auth-locked");
 
-      if (vRes.error) throw vRes.error;
-      if (rRes.error) throw rRes.error;
+      try {
+        const [vRes, rRes] = await Promise.all([
+          supabase.from("venues").select("*").order("name", { ascending: true }),
+          supabase.from("reservations").select("*").order("created_at", { ascending: false })
+        ]);
 
-      if (vRes.data?.length) {
-        window.smManagerState.venues = vRes.data;
+        if (vRes.error) throw vRes.error;
+        if (rRes.error) throw rRes.error;
+
+        if (vRes.data?.length) {
+          window.smManagerState.venues = vRes.data;
+        }
+        if (rRes.data?.length) {
+          window.smManagerState.reservations = rRes.data;
+        }
+
+        dot.classList.remove("offline");
+        dot.classList.add("connected");
+        status.textContent = "Supabase connected";
+        window.smManagerRender();
+
+        window.updateVenueRateInFirebase = async (id, rate) => {
+          const { error } = await supabase
+            .from("venues")
+            .update({ rate })
+            .eq("id", id);
+          if (error) console.warn("Venue rate update error:", error);
+        };
+
+        window.updateResStatusInFirebase = async (id, nextStatus) => {
+          const numericId = Number(id);
+          const filterId = Number.isNaN(numericId) ? id : numericId;
+          const { error } = await supabase
+            .from("reservations")
+            .update({ status: nextStatus })
+            .eq("id", filterId);
+          if (error) console.warn("Reservation status update error:", error);
+        };
+
+        window.savePsbToFirebase = async (payload) => {
+          const { error } = await supabase
+            .from("psb_requests")
+            .insert([payload]);
+          if (error) console.warn("PSB insert error:", error);
+        };
+      } catch (err) {
+        dot.classList.remove("connected");
+        dot.classList.add("offline");
+        status.textContent = "Offline mode";
+        console.warn("Supabase init error:", err);
       }
-      if (rRes.data?.length) {
-        window.smManagerState.reservations = rRes.data;
-      }
-
-      dot.classList.remove("offline");
-      dot.classList.add("connected");
-      status.textContent = "Supabase connected";
-      window.smManagerRender();
-
-      window.updateVenueRateInFirebase = async (id, rate) => {
-        const { error } = await supabase
-          .from("venues")
-          .update({ rate })
-          .eq("id", id);
-        if (error) console.warn("Venue rate update error:", error);
-      };
-
-      window.updateResStatusInFirebase = async (id, nextStatus) => {
-        const numericId = Number(id);
-        const filterId = Number.isNaN(numericId) ? id : numericId;
-        const { error } = await supabase
-          .from("reservations")
-          .update({ status: nextStatus })
-          .eq("id", filterId);
-        if (error) console.warn("Reservation status update error:", error);
-      };
-
-      window.savePsbToFirebase = async (payload) => {
-        const { error } = await supabase
-          .from("psb_requests")
-          .insert([payload]);
-        if (error) console.warn("PSB insert error:", error);
-      };
-    } catch (err) {
-      dot.classList.remove("connected");
-      dot.classList.add("offline");
-      status.textContent = "Offline mode";
-      console.warn("Supabase init error:", err);
     }
   </script>
 </body>
