@@ -85,4 +85,25 @@ export function watchAuth(callback) {
   });
 
   return () => listener.subscription.unsubscribe();
+
+  export async function requireRole(allowedRoles, redirectTo = "index.html") {
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
+  const { data, error } = await supabase.auth.getUser();
+  const user = data?.user;
+
+  if (error || !user) {
+    window.location.replace(redirectTo);
+    return null;
+  }
+
+  const profile = await getUserProfile(user.id);
+  const role = profile?.role || user.user_metadata?.role || "User";
+
+  if (!roles.includes(role)) {
+    window.location.replace(redirectTo);
+    return null;
+  }
+
+  return { user, profile: { ...profile, role } };
+}
 }
