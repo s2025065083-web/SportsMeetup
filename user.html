@@ -23,6 +23,7 @@
       background: var(--bg);
       color: var(--text);
     }
+    body.auth-locked main { visibility: hidden; }
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
@@ -42,15 +43,17 @@
       font-size: 13px;
     }
     nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    nav a {
+    .nav-btn {
       text-decoration: none;
       color: var(--text);
       padding: 6px 10px;
       border-radius: 6px;
       font-size: 14px;
-      border: 1px solid transparent;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
     }
-    nav a:hover, nav a.active { border-color: var(--border); background: var(--bg); }
+    .nav-btn:hover { background: var(--bg); }
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -93,6 +96,7 @@
       cursor: pointer;
     }
     button:hover { background: var(--accent-dark); }
+    nav button { margin-top: 0; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
     .venue-item {
@@ -123,21 +127,18 @@
     .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
-<body>
+<body class="auth-locked">
   <header>
     <div class="brand">
       <span class="brand-badge">Sports Meetup</span>
       <span>User Portal</span>
     </div>
     <nav>
-      <a href="index.html">Home</a>
-      <a class="active" href="user.html">User</a>
-      <a href="manager.html">Manager</a>
-      <a href="admin.html">Admin</a>
       <span class="status-pill" id="statusPill">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Offline mode</span>
+        <span id="statusText">Checking access...</span>
       </span>
+      <button type="button" class="nav-btn" id="logoutBtn">Logout</button>
     </nav>
   </header>
 
@@ -305,7 +306,6 @@
       showToast("Reservation saved to Supabase.");
     });
 
-    // Default date to today
     const dateInput = document.getElementById("bookDate");
     if (!dateInput.value) {
       dateInput.value = new Date().toISOString().slice(0, 10);
@@ -329,66 +329,83 @@
   </script>
 
   <script type="module">
-    import { supabase } from "./auth.js";
+    import { supabase, requireRole, logoutUser } from "./auth.js";
 
     const statusDot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    logoutBtn?.addEventListener("click", async () => {
+      try { await logoutUser(); } catch (err) { console.warn(err); }
+      window.location.replace("index.html");
+    });
 
     function setConnected(ok, label) {
       statusDot.classList.toggle("connected", ok);
       statusText.textContent = label;
     }
 
-    try {
-      const { data: venuesData, error: venuesErr } = await supabase
-        .from("venues")
-        .select("*")
-        .order("name", { ascending: true });
-
-      if (venuesErr) throw venuesErr;
-      if (venuesData?.length) {
-        window.__userPortalHooks?.setVenues(venuesData);
+    const session = await requireRole(["User", "Manager", "Admin"]);
+    if (!session) {
+      // Redirecting to index.html
+    } else {
+      document.body.classList.remove("auth-locked");
+      const nameInput = document.getElementById("userName");
+      if (nameInput && !nameInput.value && session.profile?.name) {
+        nameInput.value = session.profile.name;
       }
 
-      const { data: reservationsData, error: resErr } = await supabase
-        .from("reservations")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (resErr) throw resErr;
-      window.__userPortalHooks?.setReservations(reservationsData ?? []);
-
-      setConnected(true, "Supabase connected");
-    } catch (err) {
-      console.error("Supabase init/read failed:", err);
-      setConnected(false, "Offline mode");
-    }
-
-    window.saveReservationToFirebase = async (record) => {
       try {
-        const { data, error } = await supabase
-          .from("reservations")
-          .insert([{
-            venue: record.venue,
-            venue_id: record.venueId || null,
-            user_name: record.user,
-            book_date: record.date,
-            time_slot: record.time,
-            rate: record.rate ?? 450,
-            status: record.status || "Confirmed"
-          }])
-          .select()
-          .single();
+        const { data: venuesData, error: venuesErr } = await supabase
+          .from("venues")
+          .select("*")
+          .order("name", { ascending: true });
 
-        if (error) throw error;
+        if (venuesErr) throw venuesErr;
+        if (venuesData?.length) {
+          window.__userPortalHooks?.setVenues(venuesData);
+        }
+
+        const { data: reservationsData, error: resErr } = await supabase
+          .from("reservations")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (resErr) throw resErr;
+        window.__userPortalHooks?.setReservations(reservationsData ?? []);
+
         setConnected(true, "Supabase connected");
-        return { ok: true, id: data.id };
       } catch (err) {
-        console.error("Supabase write failed:", err);
+        console.error("Supabase init/read failed:", err);
         setConnected(false, "Offline mode");
-        return { ok: false, error: err };
       }
-    };
+
+      window.saveReservationToFirebase = async (record) => {
+        try {
+          const { data, error } = await supabase
+            .from("reservations")
+            .insert([{
+              venue: record.venue,
+              venue_id: record.venueId || null,
+              user_name: record.user,
+              book_date: record.date,
+              time_slot: record.time,
+              rate: record.rate ?? 450,
+              status: record.status || "Confirmed"
+            }])
+            .select()
+            .single();
+
+          if (error) throw error;
+          setConnected(true, "Supabase connected");
+          return { ok: true, id: data.id };
+        } catch (err) {
+          console.error("Supabase write failed:", err);
+          setConnected(false, "Offline mode");
+          return { ok: false, error: err };
+        }
+      };
+    }
   </script>
 </body>
 </html>
