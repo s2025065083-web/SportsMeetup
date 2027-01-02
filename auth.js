@@ -1,80 +1,88 @@
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  addDoc,
-  collection,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-// Replace with your full Firebase web app config from Project Settings
-export const firebaseConfig = {
-  projectId: "sportsmeetup-b3991"
-};
+const SUPABASE_URL = "https://ykqllzjdqorjgfgclhrs.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_k00FDWnGkijT_kA_rBZHog_1DXTMBAo";
 
-const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export async function registerUser({ name, email, password, role = "User" }) {
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+    options: {
+      data: { name: name.trim(), role }
+    }
+  });
+  if (error) throw error;
+
+  const user = data.user;
   const profile = {
+    id: user.id,
     name: name.trim(),
     email: email.trim().toLowerCase(),
-    role,
-    createdAt: serverTimestamp()
+    role
   };
-  await setDoc(doc(db, "users", cred.user.uid), profile);
-  await logLoginActivity(cred.user, role, "register");
-  return { user: cred.user, profile };
+
+  // Store profile in your public.users table
+  await supabase.from("users").upsert(profile);
+  await logLoginActivity(user, role, "register");
+
+  return { user, profile };
 }
 
 export async function loginUser({ email, password }) {
-  const cred = await signInWithEmailAndPassword(auth, email, password);
-  const profile = await getUserProfile(cred.user.uid);
-  await logLoginActivity(cred.user, profile?.role || "User", "login");
-  return { user: cred.user, profile };
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password
+  });
+  if (error) throw error;
+
+  const profile = await getUserProfile(data.user.id);
+  await logLoginActivity(data.user, profile?.role || "User", "login");
+
+  return { user: data.user, profile };
 }
 
 export async function logoutUser() {
-  await signOut(auth);
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
 
 export async function getUserProfile(uid) {
-  const snap = await getDoc(doc(db, "users", uid));
-  return snap.exists() ? snap.data() : null;
+  const { data, error } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", uid)
+    .maybeSingle();
+  if (error) {
+    console.warn("Could not fetch profile:", error.message);
+    return null;
+  }
+  return data;
 }
 
 export async function logLoginActivity(user, role, action = "login") {
-  try {
-    await addDoc(collection(db, "login_activity"), {
-      uid: user.uid,
-      email: user.email,
-      role,
-      action,
-      timestamp: serverTimestamp()
-    });
-  } catch (err) {
-    console.warn("Could not log login_activity:", err);
-  }
+  const { error } = await supabase.from("login_activity").insert({
+    uid: user.id,
+    email: user.email,
+    role,
+    action
+  });
+  if (error) console.warn("Could not log login_activity:", error.message);
 }
 
 export function watchAuth(callback) {
-  return onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      callback(null, null);
-      return;
-    }
-    const profile = await getUserProfile(user.uid);
-    callback(user, profile);
+  supabase.auth.getUser().then(async ({ data }) => {
+    if (!data?.user) return callback(null, null);
+    const profile = await getUserProfile(data.user.id);
+    callback(data.user, profile);
   });
+
+  const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    if (!session?.user) return callback(null, null);
+    const profile = await getUserProfile(session.user.id);
+    callback(session.user, profile);
+  });
+
+  return () => listener.subscription.unsubscribe();
 }
