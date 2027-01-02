@@ -23,7 +23,6 @@ export async function registerUser({ name, email, password, role = "User" }) {
     role
   };
 
-  // Store profile in your public.users table
   await supabase.from("users").upsert(profile);
   await logLoginActivity(user, role, "register");
 
@@ -71,22 +70,7 @@ export async function logLoginActivity(user, role, action = "login") {
   if (error) console.warn("Could not log login_activity:", error.message);
 }
 
-export function watchAuth(callback) {
-  supabase.auth.getUser().then(async ({ data }) => {
-    if (!data?.user) return callback(null, null);
-    const profile = await getUserProfile(data.user.id);
-    callback(data.user, profile);
-  });
-
-  const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
-    if (!session?.user) return callback(null, null);
-    const profile = await getUserProfile(session.user.id);
-    callback(session.user, profile);
-  });
-
-  return () => listener.subscription.unsubscribe();
-
-  export async function requireRole(allowedRoles, redirectTo = "index.html") {
+export async function requireRole(allowedRoles, redirectTo = "index.html") {
   const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
   const { data, error } = await supabase.auth.getUser();
   const user = data?.user;
@@ -106,4 +90,19 @@ export function watchAuth(callback) {
 
   return { user, profile: { ...profile, role } };
 }
+
+export function watchAuth(callback) {
+  supabase.auth.getUser().then(async ({ data }) => {
+    if (!data?.user) return callback(null, null);
+    const profile = await getUserProfile(data.user.id);
+    callback(data.user, profile);
+  });
+
+  const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    if (!session?.user) return callback(null, null);
+    const profile = await getUserProfile(session.user.id);
+    callback(session.user, profile);
+  });
+
+  return () => listener.subscription.unsubscribe();
 }
