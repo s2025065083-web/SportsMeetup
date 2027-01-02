@@ -45,6 +45,7 @@
     .btn {
       border: none; border-radius: 8px; padding: 0.5rem 0.9rem;
       font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+      text-decoration: none; display: inline-flex; align-items: center;
     }
     .btn-primary { background: var(--red-600); color: var(--white); }
     .btn-primary:hover { background: var(--red-700); }
@@ -96,7 +97,7 @@
         <span id="fbDot" class="status-dot"></span>
         <span id="fbStatus">Connecting...</span>
       </div>
-      <a href="index.html" class="btn btn-outline">Logout</a>
+      <a href="index.html" id="logoutLink" class="btn btn-outline">Logout</a>
     </div>
   </header>
 
@@ -198,19 +199,27 @@
       setTimeout(() => t.classList.remove("show"), 2600);
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
     function renderAdmin() {
       const s = window.smAdminState;
       document.getElementById("kpiUsers").textContent = s.users.length;
       document.getElementById("kpiListings").textContent = s.listings.length;
       document.getElementById("kpiQueries").textContent = s.queries.length;
       document.getElementById("kpiComplaints").textContent = s.complaints.length;
+      const listingsTabBtn = document.querySelector('.tab-btn[data-tab="listings"]');
+      if (listingsTabBtn) listingsTabBtn.textContent = `Listings (${s.listings.length})`;
 
       document.getElementById("accessBody").innerHTML = s.users.map(u => `
         <tr>
-          <td>${u.name}</td>
-          <td>${u.email}</td>
+          <td>${escapeHtml(u.name)}</td>
+          <td>${escapeHtml(u.email)}</td>
           <td>
-            <select onchange="window.updateDocField('users','${u.id}','role',this.value)">
+            <select onchange="window.updateDocField('users','${escapeHtml(u.id)}','role',this.value)">
               <option ${u.role === "Admin" ? "selected" : ""}>Admin</option>
               <option ${u.role === "Manager" ? "selected" : ""}>Manager</option>
               <option ${u.role === "User" ? "selected" : ""}>User</option>
@@ -221,45 +230,55 @@
 
       document.getElementById("listingsBody").innerHTML = s.listings.map(v => `
         <tr>
-          <td>${v.name}</td>
-          <td>${v.sport}</td>
-          <td>${v.location}</td>
-          <td>${v.rate} PKR/hr</td>
+          <td>${escapeHtml(v.name)}</td>
+          <td>${escapeHtml(v.sport || "")}</td>
+          <td>${escapeHtml(v.area ?? v.location ?? "")}</td>
+          <td>${Number(v.rate) || 450} PKR/hr</td>
           <td>
-            <select onchange="window.updateDocField('venues','${v.id}','status',this.value)">
+            <select onchange="window.updateDocField('venues','${escapeHtml(v.id)}','status',this.value)">
               <option ${v.status === "Approved" ? "selected" : ""}>Approved</option>
               <option ${v.status === "Under Review" ? "selected" : ""}>Under Review</option>
               <option ${v.status === "Flagged" ? "selected" : ""}>Flagged</option>
+              <option ${v.status === "Available" ? "selected" : ""}>Available</option>
             </select>
           </td>
         </tr>
       `).join("");
 
-      document.getElementById("queriesBody").innerHTML = s.queries.map(q => `
-        <tr>
-          <td>${q.from}</td>
-          <td>${q.message}</td>
-          <td>
-            <select onchange="window.updateDocField('queries','${q.id}','status',this.value)">
-              <option ${q.status === "Open" ? "selected" : ""}>Open</option>
-              <option ${q.status === "Resolved" ? "selected" : ""}>Resolved</option>
-            </select>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("queriesBody").innerHTML = s.queries.map(q => {
+        const sender = q.user_email ?? q.from ?? "User";
+        const msg = q.message ?? "";
+        return `
+          <tr>
+            <td>${escapeHtml(sender)}</td>
+            <td>${escapeHtml(msg)}</td>
+            <td>
+              <select onchange="window.updateDocField('queries','${escapeHtml(q.id)}','status',this.value)">
+                <option ${q.status === "Open" ? "selected" : ""}>Open</option>
+                <option ${q.status === "Resolved" ? "selected" : ""}>Resolved</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
 
-      document.getElementById("complaintsBody").innerHTML = s.complaints.map(c => `
-        <tr>
-          <td>${c.from}</td>
-          <td>${c.message}</td>
-          <td>
-            <select onchange="window.updateDocField('complaints','${c.id}','status',this.value)">
-              <option ${c.status === "Investigating" ? "selected" : ""}>Investigating</option>
-              <option ${c.status === "Resolved" ? "selected" : ""}>Resolved</option>
-            </select>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("complaintsBody").innerHTML = s.complaints.map(c => {
+        const sender = c.user_email ?? c.from ?? "User";
+        const issue = c.description ?? c.subject ?? c.message ?? "";
+        return `
+          <tr>
+            <td>${escapeHtml(sender)}</td>
+            <td>${escapeHtml(issue)}</td>
+            <td>
+              <select onchange="window.updateDocField('complaints','${escapeHtml(c.id)}','status',this.value)">
+                <option ${c.status === "Open" ? "selected" : ""}>Open</option>
+                <option ${c.status === "Investigating" ? "selected" : ""}>Investigating</option>
+                <option ${c.status === "Resolved" ? "selected" : ""}>Resolved</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -282,47 +301,55 @@
   </script>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getFirestore, collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDmvTAJUva4ogzh6jEh19OGnNjhqtg0dpc",
-      authDomain: "sportsmeetup-b3991.firebaseapp.com",
-      projectId: "sportsmeetup-b3991",
-      storageBucket: "sportsmeetup-b3991.firebasestorage.app",
-      messagingSenderId: "1037950329186",
-      appId: "1:1037950329186:web:ccc52bcecc48e438f8cc3b"
-    };
+    import { supabase, logoutUser } from "./auth.js";
 
     const dot = document.getElementById("fbDot");
     const status = document.getElementById("fbStatus");
+    const logoutLink = document.getElementById("logoutLink");
+
+    logoutLink?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try { await logoutUser(); } catch (err) { console.warn(err); }
+      window.location.href = "index.html";
+    });
 
     try {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      dot.classList.add("connected");
-      status.textContent = "Firebase connected";
-
-      const [uSnap, vSnap, qSnap, cSnap] = await Promise.all([
-        getDocs(collection(db, "users")),
-        getDocs(collection(db, "venues")),
-        getDocs(collection(db, "queries")),
-        getDocs(collection(db, "complaints"))
+      const [uRes, vRes, qRes, cRes] = await Promise.all([
+        supabase.from("users").select("*").order("created_at", { ascending: false }),
+        supabase.from("venues").select("*").order("name", { ascending: true }),
+        supabase.from("queries").select("*").order("created_at", { ascending: false }),
+        supabase.from("complaints").select("*").order("created_at", { ascending: false })
       ]);
 
-      if (!uSnap.empty) window.smAdminState.users = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (!vSnap.empty) window.smAdminState.listings = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (!qSnap.empty) window.smAdminState.queries = qSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (!cSnap.empty) window.smAdminState.complaints = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (uRes.error) throw uRes.error;
+      if (vRes.error) throw vRes.error;
+      if (qRes.error) throw qRes.error;
+      if (cRes.error) throw cRes.error;
+
+      if (uRes.data?.length) window.smAdminState.users = uRes.data;
+      if (vRes.data?.length) window.smAdminState.listings = vRes.data;
+      if (qRes.data?.length) window.smAdminState.queries = qRes.data;
+      if (cRes.data?.length) window.smAdminState.complaints = cRes.data;
+
+      dot.classList.remove("offline");
+      dot.classList.add("connected");
+      status.textContent = "Supabase connected";
       window.smAdminRender();
 
       window.updateAdminFirestore = async (col, id, field, value) => {
-        try { await updateDoc(doc(db, col, id), { [field]: value }); } catch (e) { console.warn(e); }
+        const numericId = Number(id);
+        const filterId = (col === "users" || col === "venues" || Number.isNaN(numericId)) ? id : numericId;
+        const { error } = await supabase
+          .from(col)
+          .update({ [field]: value })
+          .eq("id", filterId);
+        if (error) console.warn("Supabase update error:", error);
       };
     } catch (err) {
+      dot.classList.remove("connected");
       dot.classList.add("offline");
       status.textContent = "Offline mode";
-      console.warn("Firebase init error:", err);
+      console.warn("Supabase init error:", err);
     }
   </script>
 </body>
