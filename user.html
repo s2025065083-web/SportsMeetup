@@ -197,12 +197,12 @@
 
   <script>
     const DEFAULT_VENUES = [
-      { id: "v1", name: "Redline Futsal Arena", sport: "Futsal", location: "Gulberg", rate: 450, status: "Approved" },
-      { id: "v2", name: "Cantt Badminton Hall", sport: "Badminton", location: "Cantt", rate: 300, status: "Approved" },
-      { id: "v3", name: "Model Town Cricket Nets", sport: "Cricket", location: "Model Town", rate: 500, status: "Approved" },
-      { id: "v4", name: "DHA Padel Court", sport: "Padel", location: "DHA Phase 5", rate: 500, status: "Under Review" },
-      { id: "v5", name: "Johar Table Tennis Club", sport: "Table Tennis", location: "Johar Town", rate: 300, status: "Approved" },
-      { id: "v6", name: "Liberty Hoops Court", sport: "Basketball", location: "Liberty", rate: 450, status: "Flagged" }
+      { id: "v1", name: "Redline Futsal Arena", sport: "Futsal", area: "Gulberg", rate: 450, status: "Approved" },
+      { id: "v2", name: "Cantt Badminton Hall", sport: "Badminton", area: "Cantt", rate: 300, status: "Approved" },
+      { id: "v3", name: "Model Town Cricket Nets", sport: "Cricket", area: "Model Town", rate: 500, status: "Approved" },
+      { id: "v4", name: "DHA Padel Court", sport: "Padel", area: "DHA Phase 5", rate: 500, status: "Under Review" },
+      { id: "v5", name: "Johar Table Tennis Club", sport: "Table Tennis", area: "Johar Town", rate: 300, status: "Approved" },
+      { id: "v6", name: "Liberty Hoops Court", sport: "Basketball", area: "Liberty", rate: 450, status: "Flagged" }
     ];
 
     let venues = [...DEFAULT_VENUES];
@@ -231,7 +231,7 @@
         <div class="venue-item">
           <div>
             <strong>${escapeHtml(v.name)}</strong>
-            <div class="muted">${escapeHtml(v.sport)} · ${escapeHtml(v.location)} · ${escapeHtml(v.status)}</div>
+            <div class="muted">${escapeHtml(v.sport)} · ${escapeHtml(v.area ?? v.location ?? "")} · ${escapeHtml(v.status ?? "Available")}</div>
           </div>
           <div><strong>${Number(v.rate) || 450} PKR/hr</strong></div>
         </div>
@@ -255,9 +255,9 @@
       tbody.innerHTML = reservations.map((r) => `
         <tr>
           <td>${escapeHtml(r.venue)}</td>
-          <td>${escapeHtml(r.user)}</td>
-          <td>${escapeHtml(r.date)}</td>
-          <td>${escapeHtml(r.time)}</td>
+          <td>${escapeHtml(r.user_name ?? r.user ?? "")}</td>
+          <td>${escapeHtml(r.book_date ?? r.date ?? "")}</td>
+          <td>${escapeHtml(r.time_slot ?? r.time ?? "")}</td>
           <td>${Number(r.rate) || 450}</td>
           <td>${escapeHtml(r.status || "Confirmed")}</td>
         </tr>
@@ -279,7 +279,7 @@
       const matchedVenue = venues.find((v) => v.name === venueName);
       const record = {
         venue: venueName,
-        venueId: matchedVenue?.id || "",
+        venueId: matchedVenue?.id || null,
         user,
         date,
         time,
@@ -291,7 +291,7 @@
       if (window.saveReservationToFirebase) {
         const res = await window.saveReservationToFirebase(record);
         if (!res?.ok) {
-          showToast("Firebase write failed — check Console (F12).");
+          showToast("Supabase write failed — check Console (F12).");
           return;
         }
         record.id = res.id;
@@ -300,7 +300,9 @@
       reservations = [record, ...reservations];
       renderHistory();
       e.target.reset();
-      showToast("Reservation saved to Firebase.");
+      const dateInput = document.getElementById("bookDate");
+      if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      showToast("Reservation saved to Supabase.");
     });
 
     // Default date to today
@@ -327,14 +329,7 @@
   </script>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import {
-      getFirestore, collection, addDoc, getDocs, query, orderBy
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      projectId: "sportsmeetup-b3991"
-    };
+    import { supabase } from "./auth.js";
 
     const statusDot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
@@ -344,45 +339,52 @@
       statusText.textContent = label;
     }
 
-    let db = null;
-
     try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
+      const { data: venuesData, error: venuesErr } = await supabase
+        .from("venues")
+        .select("*")
+        .order("name", { ascending: true });
 
-      // Verify read access before marking connected
-      const venuesSnap = await getDocs(collection(db, "venues"));
-      if (!venuesSnap.empty) {
-        const loadedVenues = venuesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        window.__userPortalHooks?.setVenues(loadedVenues);
+      if (venuesErr) throw venuesErr;
+      if (venuesData?.length) {
+        window.__userPortalHooks?.setVenues(venuesData);
       }
 
-      let resSnap;
-      try {
-        resSnap = await getDocs(query(collection(db, "reservations"), orderBy("createdAt", "desc")));
-      } catch {
-        resSnap = await getDocs(collection(db, "reservations"));
-      }
-      const loadedReservations = resSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      window.__userPortalHooks?.setReservations(loadedReservations);
+      const { data: reservationsData, error: resErr } = await supabase
+        .from("reservations")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-      setConnected(true, "Firebase connected");
+      if (resErr) throw resErr;
+      window.__userPortalHooks?.setReservations(reservationsData ?? []);
+
+      setConnected(true, "Supabase connected");
     } catch (err) {
-      console.error("Firestore init/read failed:", err);
+      console.error("Supabase init/read failed:", err);
       setConnected(false, "Offline mode");
     }
 
     window.saveReservationToFirebase = async (record) => {
-      if (!db) {
-        console.error("Firestore write failed: db is not initialized.");
-        return { ok: false, error: new Error("Firestore not initialized") };
-      }
       try {
-        const ref = await addDoc(collection(db, "reservations"), record);
-        setConnected(true, "Firebase connected");
-        return { ok: true, id: ref.id };
+        const { data, error } = await supabase
+          .from("reservations")
+          .insert([{
+            venue: record.venue,
+            venue_id: record.venueId || null,
+            user_name: record.user,
+            book_date: record.date,
+            time_slot: record.time,
+            rate: record.rate ?? 450,
+            status: record.status || "Confirmed"
+          }])
+          .select()
+          .single();
+
+        if (error) throw error;
+        setConnected(true, "Supabase connected");
+        return { ok: true, id: data.id };
       } catch (err) {
-        console.error("Firestore write failed:", err);
+        console.error("Supabase write failed:", err);
         setConnected(false, "Offline mode");
         return { ok: false, error: err };
       }
