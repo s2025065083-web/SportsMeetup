@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sports Meetup — Login & Portal</title>
+  <title>Sports Meetup — Sign In & Role Selection</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -12,9 +12,10 @@
       --muted: #5c6573;
       --accent: #d92b2b;
       --accent-dark: #b31f1f;
+      --accent-soft: #fef2f2;
       --border: #e3e6ec;
       --ok: #15803d;
-      --warn: #b45309;
+      --err: #b91c1c;
     }
     * { box-sizing: border-box; }
     body {
@@ -22,16 +23,18 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
       padding: 14px 20px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
     .brand-badge {
@@ -41,261 +44,340 @@
       border-radius: 6px;
       font-size: 13px;
     }
-    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    nav a {
-      text-decoration: none;
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 14px;
-      border: 1px solid transparent;
-    }
-    nav a:hover, nav a.active { border-color: var(--border); background: var(--bg); }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-    .dot.connected { background: var(--ok); }
     main {
-      max-width: 960px;
-      margin: 32px auto;
-      padding: 0 16px;
+      flex: 1;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-      align-items: start;
+      place-items: center;
+      padding: 24px 16px;
     }
     .card {
+      width: 100%;
+      max-width: 460px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(20, 23, 28, 0.05);
     }
-    h1, h2 { margin: 0 0 10px; }
-    p { margin: 0 0 12px; line-height: 1.5; }
-    .muted { color: var(--muted); font-size: 13px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
-    input, select {
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .subtitle { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .step-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .role-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .role-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .role-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .auth-panel.locked {
+      opacity: 0.55;
+      pointer-events: none;
+      user-select: none;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin-top: 12px; }
+    input {
       width: 100%;
-      padding: 9px 10px;
+      padding: 10px 12px;
       margin-top: 4px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 14px;
       background: #fff;
     }
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-    }
-    button {
+    .submit-btn {
+      width: 100%;
+      margin-top: 18px;
       background: var(--accent);
       color: #fff;
       border: 0;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border-radius: 8px;
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 15px;
       cursor: pointer;
-      font-size: 14px;
     }
-    button:hover { background: var(--accent-dark); }
-    button.secondary {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    button.secondary:hover { background: var(--bg); }
-    .portal-links { display: grid; gap: 10px; margin-top: 12px; }
-    .portal-link {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 600;
-    }
-    .portal-link:hover { background: var(--bg); }
-    .status-msg {
-      margin-top: 12px;
+    .submit-btn:hover:not(:disabled) { background: var(--accent-dark); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none; }
+    .message {
+      margin-top: 14px;
       padding: 10px 12px;
       border-radius: 8px;
       font-size: 13px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      display: none;
     }
-    .status-msg.error { color: var(--accent-dark); border-color: #f3c2c2; background: #fff5f5; }
-    .status-msg.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+    .message.show { display: block; }
+    .message.error { background: var(--accent-soft); color: var(--err); border: 1px solid #fecaca; }
+    .message.ok { background: #f0fdf4; color: var(--ok); border: 1px solid #bbf7d0; }
+    .session-box {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      display: none;
+    }
+    .session-box.show { display: block; }
+    .session-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <span class="brand-badge">Sports Meetup</span>
-      <span>Lahore Booking Platform</span>
+      <span>Portal Access</span>
     </div>
-    <nav>
-      <a class="active" href="index.html">Home</a>
-      <a href="user.html">User</a>
-      <a href="manager.html">Manager</a>
-      <a href="admin.html">Admin</a>
-      <span class="status-pill" id="statusPill">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">Not signed in</span>
-      </span>
-    </nav>
   </header>
 
   <main>
     <section class="card">
-      <h1>Welcome to Sports Meetup</h1>
-      <p class="muted">
-        Sign in with your account to book venues, manage rates and PSB requests, or oversee users and complaints.
-      </p>
+      <h1>Welcome</h1>
+      <p class="subtitle">Select your user level first to continue to sign in or register.</p>
 
-      <div class="portal-links">
-        <a class="portal-link" href="user.html">
-          <span>User Portal</span>
-          <span class="muted">Book venues & view history →</span>
-        </a>
-        <a class="portal-link" href="manager.html">
-          <span>Manager Portal</span>
-          <span class="muted">Rates, bookings & PSB →</span>
-        </a>
-        <a class="portal-link" href="admin.html">
-          <span>Admin Portal</span>
-          <span class="muted">Approvals, roles & issues →</span>
-        </a>
+      <div class="step-label">1. Choose User Level</div>
+      <div class="role-grid" role="group" aria-label="User level">
+        <button type="button" class="role-btn" data-role="User">User</button>
+        <button type="button" class="role-btn" data-role="Manager">Manager</button>
+        <button type="button" class="role-btn" data-role="Admin">Admin</button>
       </div>
-    </section>
 
-    <section class="card" id="authCard">
-      <h2>Sign In or Create Account</h2>
-      <form id="authForm">
-        <label for="authName">Full Name (for new accounts)</label>
-        <input id="authName" type="text" placeholder="e.g. Ali Raza" />
-
-        <label for="authEmail">Email</label>
-        <input id="authEmail" type="email" required placeholder="you@example.com" />
-
-        <label for="authPassword">Password</label>
-        <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
-
-        <label for="authRole">Role (for new accounts)</label>
-        <select id="authRole">
-          <option value="User">User</option>
-          <option value="Manager">Manager</option>
-          <option value="Admin">Admin</option>
-        </select>
-
-        <div class="btn-row">
-          <button type="submit" id="loginBtn">Sign In</button>
-          <button type="button" class="secondary" id="registerBtn">Create Account</button>
-          <button type="button" class="secondary" id="logoutBtn" style="display:none;">Sign Out</button>
+      <div id="authPanel" class="auth-panel locked">
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="login">Login</button>
+          <button type="button" class="mode-tab" data-mode="register">Register</button>
         </div>
-      </form>
 
-      <div class="status-msg muted" id="authStatus">Not signed in.</div>
+        <form id="authForm">
+          <div id="nameGroup" class="hidden">
+            <label for="nameInput">Full Name</label>
+            <input id="nameInput" type="text" placeholder="e.g. Ali Raza" autocomplete="name" />
+          </div>
+
+          <label for="emailInput">Email</label>
+          <input id="emailInput" type="email" required placeholder="you@example.com" autocomplete="email" />
+
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="current-password" />
+
+          <button id="submitBtn" class="submit-btn" type="submit" disabled>Select a User Level First</button>
+        </form>
+      </div>
+
+      <div id="messageBox" class="message"></div>
+
+      <div id="sessionBox" class="session-box">
+        <div id="sessionText"></div>
+        <div class="session-actions">
+          <button type="button" class="secondary-btn" id="continuePortalBtn">Continue to Portal</button>
+          <button type="button" class="secondary-btn" id="signOutBtn">Sign Out</button>
+        </div>
+      </div>
     </section>
   </main>
 
   <script type="module">
-    import { loginUser, registerUser, logoutUser, watchAuth } from "./auth.js";
+    import { supabase, registerUser, loginUser, logoutUser, getUserProfile } from "./auth.js";
 
-    const form = document.getElementById("authForm");
-    const authStatus = document.getElementById("authStatus");
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const logoutBtn = document.getElementById("logoutBtn");
+    const ROLE_ROUTES = {
+      User: "user.html",
+      Manager: "manager.html",
+      Admin: "admin.html"
+    };
 
-    function setMessage(text, type = "") {
-      authStatus.textContent = text;
-      authStatus.className = `status-msg ${type}`.trim();
+    let selectedRole = null;
+    let mode = "login";
+    let currentPortal = null;
+
+    const roleButtons = [...document.querySelectorAll(".role-btn")];
+    const modeTabs = [...document.querySelectorAll(".mode-tab")];
+    const authPanel = document.getElementById("authPanel");
+    const nameGroup = document.getElementById("nameGroup");
+    const nameInput = document.getElementById("nameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const authForm = document.getElementById("authForm");
+    const messageBox = document.getElementById("messageBox");
+    const sessionBox = document.getElementById("sessionBox");
+    const sessionText = document.getElementById("sessionText");
+    const continuePortalBtn = document.getElementById("continuePortalBtn");
+    const signOutBtn = document.getElementById("signOutBtn");
+
+    function showMessage(text, type = "error") {
+      messageBox.textContent = text;
+      messageBox.className = `message show ${type}`;
     }
 
-    function redirectForRole(role) {
-      if (role === "Admin") location.href = "admin.html";
-      else if (role === "Manager") location.href = "manager.html";
-      else location.href = "user.html";
+    function clearMessage() {
+      messageBox.className = "message";
+      messageBox.textContent = "";
     }
 
-    watchAuth((user, profile) => {
-      if (user) {
-        const displayName = profile?.name || user.email;
-        const role = profile?.role || "User";
-        statusDot.classList.add("connected");
-        statusText.textContent = `${displayName} (${role})`;
-        setMessage(`Signed in as ${displayName} — Role: ${role}`, "ok");
-        logoutBtn.style.display = "inline-block";
-      } else {
-        statusDot.classList.remove("connected");
-        statusText.textContent = "Not signed in";
-        setMessage("Not signed in.", "muted");
-        logoutBtn.style.display = "none";
+    function syncSubmitButton() {
+      if (!selectedRole) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Select a User Level First";
+        authPanel.classList.add("locked");
+        return;
       }
+      authPanel.classList.remove("locked");
+      submitBtn.disabled = false;
+      submitBtn.textContent = mode === "login"
+        ? `Login as ${selectedRole}`
+        : `Register as ${selectedRole}`;
+    }
+
+    roleButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRole = btn.dataset.role;
+        roleButtons.forEach((b) => b.classList.toggle("selected", b === btn));
+        clearMessage();
+        syncSubmitButton();
+      });
     });
 
-    form.addEventListener("submit", async (e) => {
+    modeTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        mode = tab.dataset.mode;
+        modeTabs.forEach((t) => t.classList.toggle("active", t === tab));
+        nameGroup.classList.toggle("hidden", mode !== "register");
+        passwordInput.autocomplete = mode === "login" ? "current-password" : "new-password";
+        clearMessage();
+        syncSubmitButton();
+      });
+    });
+
+    authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
+      clearMessage();
 
-      if (!email || !password) {
-        setMessage("Please enter your email and password.", "error");
+      if (!selectedRole) {
+        showMessage("Please select User, Manager, or Admin before continuing.");
         return;
       }
 
-      setMessage("Signing in...", "muted");
-      try {
-        const { profile } = await loginUser({ email, password });
-        redirectForRole(profile?.role || "User");
-      } catch (err) {
-        console.error("Sign-in error:", err);
-        setMessage(`Sign-in failed: ${err.message}`, "error");
-      }
-    });
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const name = nameInput.value.trim();
 
-    document.getElementById("registerBtn").addEventListener("click", async () => {
-      const name = document.getElementById("authName").value.trim() || "Member";
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
-      const role = document.getElementById("authRole").value;
-
-      if (!email || password.length < 6) {
-        setMessage("Enter a valid email and a password of at least 6 characters.", "error");
+      if (mode === "register" && !name) {
+        showMessage("Please enter your full name to register.");
         return;
       }
 
-      setMessage("Creating account...", "muted");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Please wait...";
+
       try {
-        const { profile } = await registerUser({ name, email, password, role });
-        redirectForRole(profile?.role || role);
+        if (mode === "register") {
+          const { profile } = await registerUser({ name, email, password, role: selectedRole });
+          const effectiveRole = profile?.role || selectedRole;
+          const target = ROLE_ROUTES[effectiveRole] || "user.html";
+          showMessage(`Account created as ${effectiveRole}. Redirecting...`, "ok");
+          window.location.replace(target);
+          return;
+        }
+
+        const { user, profile } = await loginUser({ email, password });
+        const actualRole = profile?.role || user.user_metadata?.role || "User";
+
+        if (actualRole !== selectedRole) {
+          showMessage(
+            `Signed in, but your account role is "${actualRole}" (not "${selectedRole}"). Routing to your assigned portal...`,
+            "error"
+          );
+        }
+
+        const target = ROLE_ROUTES[actualRole] || "user.html";
+        window.location.replace(target);
       } catch (err) {
-        console.error("Registration error:", err);
-        setMessage(`Registration failed: ${err.message}`, "error");
+        showMessage(err?.message || "Authentication failed. Check your credentials.");
+        syncSubmitButton();
       }
     });
 
-    logoutBtn.addEventListener("click", async () => {
+    continuePortalBtn.addEventListener("click", () => {
+      if (currentPortal) window.location.replace(currentPortal);
+    });
+
+    signOutBtn.addEventListener("click", async () => {
       try {
         await logoutUser();
-        setMessage("Signed out.", "muted");
       } catch (err) {
-        console.error("Sign-out error:", err);
-        setMessage(`Sign-out failed: ${err.message}`, "error");
+        console.warn(err);
       }
+      currentPortal = null;
+      sessionBox.classList.remove("show");
+      showMessage("Signed out. Select a user level to log in again.", "ok");
     });
+
+    // Show active session option without auto-bypassing role selection if signed in
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      const profile = await getUserProfile(data.user.id);
+      const role = profile?.role || data.user.user_metadata?.role || "User";
+      currentPortal = ROLE_ROUTES[role] || "user.html";
+      sessionText.textContent = `Active session: ${data.user.email} (${role})`;
+      sessionBox.classList.add("show");
+    }
   </script>
 </body>
 </html>
